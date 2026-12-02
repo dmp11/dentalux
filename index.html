@@ -1053,7 +1053,8 @@ window.addEventListener('message', e => {
   if (!msg || typeof msg !== 'object') return;
 
   if (typeof msg['iframe-height'] === 'number') {
-    frame.style.height = Math.max(520, Math.min(msg['iframe-height'] + 6, 2600)) + 'px';
+    /*frame.style.height = Math.max(520, Math.min(msg['iframe-height'] + 6, 2600)) + 'px';*/
+	frame.style.height = (msg['iframe-height'] + 6) + 'px';
     return;
   }
 
