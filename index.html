@@ -295,6 +295,7 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
 .form-card{
   max-width:720px;margin:40px auto 0;background:#fff;border-radius:22px;
   padding:36px;box-shadow:0 26px 60px rgba(4,50,90,.28);
+  scroll-margin-top:100px;
 }
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .field{display:flex;flex-direction:column;gap:8px}
@@ -1032,7 +1033,7 @@ form.addEventListener('submit', e => {
   frame.style.height = '';
   frame.src = `${YANDEX_FORM_BASE}?${query.toString()}`;
   confirmPanel.classList.add('show');
-  formCard.scrollIntoView({behavior:'smooth', block:'center'});
+  formCard.scrollIntoView({behavior:'smooth', block:'start'});
 });
 
 document.getElementById('backToForm').addEventListener('click', () => {
@@ -1040,7 +1041,7 @@ document.getElementById('backToForm').addEventListener('click', () => {
   frame.src = 'about:blank';
   form.style.display = '';
   form.elements.name.focus({preventScroll:true});
-  formCard.scrollIntoView({behavior:'smooth', block:'center'});
+  formCard.scrollIntoView({behavior:'smooth', block:'start'});
 });
 
 /* Высота iframe и сигнал об успешной отправке приходят из Яндекс Форм */
@@ -1066,7 +1067,7 @@ window.addEventListener('message', e => {
   frame.src = 'about:blank';
   confirmPanel.classList.remove('show');
   success.classList.add('show');
-  formCard.scrollIntoView({behavior:'smooth', block:'center'});
+  formCard.scrollIntoView({behavior:'smooth', block:'start'});
 
   /* локальная копия заявки — страховка на случай сбоя сети */
   try {
