@@ -50,13 +50,15 @@ cd dmp11.github.io
 
 ## Скриншоты
 
+## Скриншоты
+
 | Десктоп | Мобильная версия |
 |---|---|
-| ![Главный экран](screenshots/desktop-hero.png) | ![Мобильная версия](screenshots/mobile-hero.png) |
+| ![Главная](screenshots/hero.png) | ![Главная](screenshots/hero-mobile.png) |
+| ![Услуги](screenshots/step1.png) | ![Услуги](screenshots/step1-mobile.png) |
+| ![Форма записи](screenshots/step2.png) | ![Форма записи](screenshots/step2-mobile.png) |
+| ![Спасибо](screenshots/thanks.png) | ![Спасибо](screenshots/thanks-mobile.png) |
 
-| Шаг 1 — заявка | Шаг 2 — подтверждение |
-|---|---|
-| ![Шаг 1](screenshots/step1.png) | ![Шаг 2](screenshots/step2.png) |
 
 ---
 
