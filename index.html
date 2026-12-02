@@ -326,6 +326,37 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
 }
 .form-success h3{font-size:23px;margin-bottom:8px}
 .form-success p{color:var(--ink-soft)}
+
+/* ---------- Шаг 2: подтверждение в форме Яндекс ---------- */
+.form-confirm{display:none}
+.form-confirm.show{display:block;animation:pop .4s cubic-bezier(.2,.9,.3,1.3)}
+.confirm-head{text-align:center;margin-bottom:18px}
+.confirm-step{
+  display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
+  color:var(--accent);background:rgba(9,132,227,.1);padding:6px 13px;border-radius:999px;margin-bottom:12px;
+}
+.confirm-head h3{font-size:23px;margin-bottom:8px}
+.confirm-head p{color:var(--ink-soft);font-size:14.5px;line-height:1.6;max-width:480px;margin:0 auto}
+.form-frame{
+  border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;
+}
+.form-frame iframe{display:block;width:100%;height:780px;border:0;background:#fff;transition:height .25s ease}
+.confirm-foot{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;
+}
+.confirm-back{
+  display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:6px 0;
+  font-family:'Inter',sans-serif;font-size:14px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:color .2s;
+}
+.confirm-back:hover{color:var(--accent)}
+.confirm-phone{font-size:13px;color:var(--ink-soft)}
+.confirm-phone a{color:var(--accent-light);font-weight:600;text-decoration:none;white-space:nowrap}
+.confirm-phone a:hover{text-decoration:underline}
+@media(max-width:760px){
+  .form-frame iframe{height:1000px}
+  .confirm-head h3{font-size:20px}
+  .confirm-foot{justify-content:center;text-align:center}
+}
 @keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
 
 /* ============ ФУТЕР ============ */
@@ -768,6 +799,21 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
         </p>
       </form>
 
+      <div class="form-confirm" id="formConfirm">
+        <div class="confirm-head">
+          <span class="confirm-step">Шаг 2 из 2</span>
+          <h3>Подтвердите запись</h3>
+          <p>Данные уже перенесены в защищённую форму Яндекс. Проверьте их, отметьте согласие и нажмите «Записаться».</p>
+        </div>
+        <div class="form-frame">
+          <iframe id="yandexFormFrame" title="Форма записи на консультацию" loading="lazy" allow="clipboard-write"></iframe>
+        </div>
+        <div class="confirm-foot">
+          <button type="button" class="confirm-back" id="backToForm">← Изменить данные</button>
+          <span class="confirm-phone">Не открывается? <a href="tel:+74951234567">+7 (495) 123-45-67</a></span>
+        </div>
+      </div>
+
       <div class="form-success" id="formSuccess">
         <div class="ok">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#00B894" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5.5 5.5L20 7"/></svg>
@@ -847,12 +893,21 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
 
 <script>
 /* ================================================================
-   1. GOOGLE SHEETS — вставьте сюда URL веб-приложения Apps Script
-   (Deploy → Web app → Anyone). Например:
-   https://script.google.com/macros/s/AKfycb.../exec
-   Пока пусто — заявка сохраняется локально (имитация отправки).
+   ЗАЯВКА → ЯНДЕКС ФОРМЫ
+   Сайт заполняет и открывает официальную форму Яндекс с уже
+   подставленными данными. Ответы сохраняются в Яндекс Формах.
+   ID формы: https://forms.yandex.ru/u/6b0fdbca4a052d002c7d078c
    ================================================================ */
-const GOOGLE_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwOpxMqqOU_gsx0KWW7hRM-X7UDIni5_LKfwgqD2B9TQhlGO3ze9Fphy58eRPVegWqV/exec';
+const YANDEX_FORM_ID = '6b0fdbca4a052d002c7d078c';
+const YANDEX_FORM_BASE = `https://forms.yandex.ru/u/${YANDEX_FORM_ID}/`;
+const YANDEX_FIELDS = {
+  name:   'answer_short_text_71478',
+  phone:  'answer_phone_71479',
+  /* в форме это поле сейчас называется «Желаемая дата визита» */
+  desiredDate: 'answer_non_profile_email_71480',
+  date:   'answer_date_71484',
+  reason: 'answer_long_text_71488'
+};
 
 /* ---------- Sticky-навигация ---------- */
 const nav = document.getElementById('nav');
@@ -930,20 +985,24 @@ phone.addEventListener('input', () => {
   phone.value = out;
 });
 
-/* ---------- Отправка формы ---------- */
+/* ---------- Отправка формы → Яндекс Формы ---------- */
 const form = document.getElementById('leadForm');
 const success = document.getElementById('formSuccess');
-const submitBtn = document.getElementById('submitBtn');
+const confirmPanel = document.getElementById('formConfirm');
+const frame = document.getElementById('yandexFormFrame');
+const formCard = document.querySelector('.form-card');
+let pendingLead = null;
 
-form.addEventListener('submit', async e => {
+form.addEventListener('submit', e => {
   e.preventDefault();
 
+  const dateField = form.elements.date;
   const data = {
-    name:   form.name.value.trim(),
-    phone:  form.phone.value.trim(),
-    date:   form.date.value,
-    dateText: form.date.options[form.date.selectedIndex].text,
-    service: form.service.value,
+    name:   form.elements.name.value.trim(),
+    phone:  form.elements.phone.value.trim(),
+    date:   dateField.value,
+    dateText: dateField.options[dateField.selectedIndex].text,
+    service: form.elements.service.value,
     page: location.href,
     ts: new Date().toLocaleString('ru-RU')
   };
@@ -956,32 +1015,63 @@ form.addEventListener('submit', async e => {
     return;
   }
 
-  submitBtn.disabled = true;
-  submitBtn.textContent = 'Отправляем…';
+  pendingLead = data;
 
-  try {
-    if (GOOGLE_SHEET_WEBHOOK_URL) {
-      /* запись строкой в Google Таблицу через веб-приложение Apps Script */
-      await fetch(GOOGLE_SHEET_WEBHOOK_URL, {
-        method:'POST',
-        mode:'no-cors',
-        headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
-        body:new URLSearchParams(data).toString()
-      });
-    } else {
-      /* имитация отправки + локальный fallback */
-      await new Promise(r => setTimeout(r, 900));
-      const box = JSON.parse(localStorage.getItem('dentalux_leads') || '[]');
-      box.push(data);
-      localStorage.setItem('dentalux_leads', JSON.stringify(box));
-    }
-  } catch (err) {
-    console.warn('Ошибка отправки:', err);
-  }
+  const query = new URLSearchParams({
+    iframe: '1',
+    [YANDEX_FIELDS.name]:  data.name,
+    [YANDEX_FIELDS.phone]: data.phone,
+    [YANDEX_FIELDS.desiredDate]: data.date,
+    [YANDEX_FIELDS.date]:  data.date,
+    [YANDEX_FIELDS.reason]: `Интересует услуга: ${data.service}`
+  });
 
   form.style.display = 'none';
+  success.classList.remove('show');
+  frame.style.height = '';
+  frame.src = `${YANDEX_FORM_BASE}?${query.toString()}`;
+  confirmPanel.classList.add('show');
+  formCard.scrollIntoView({behavior:'smooth', block:'center'});
+});
+
+document.getElementById('backToForm').addEventListener('click', () => {
+  confirmPanel.classList.remove('show');
+  frame.src = 'about:blank';
+  form.style.display = '';
+  form.elements.name.focus({preventScroll:true});
+  formCard.scrollIntoView({behavior:'smooth', block:'center'});
+});
+
+/* Высота iframe и сигнал об успешной отправке приходят из Яндекс Форм */
+window.addEventListener('message', e => {
+  if (e.origin !== 'https://forms.yandex.ru') return;
+
+  let msg = e.data;
+  if (typeof msg === 'string') {
+    try { msg = JSON.parse(msg); } catch { return; }
+  }
+  if (!msg || typeof msg !== 'object') return;
+
+  if (typeof msg['iframe-height'] === 'number') {
+    frame.style.height = Math.max(520, Math.min(msg['iframe-height'] + 6, 2600)) + 'px';
+    return;
+  }
+
+  const isSuccess = msg.type === 'messages-iframe' ||
+                    (typeof msg.url === 'string' && /\/success\//.test(msg.url));
+  if (!isSuccess) return;
+
+  frame.src = 'about:blank';
+  confirmPanel.classList.remove('show');
   success.classList.add('show');
-  document.querySelector('.form-card').scrollIntoView({behavior:'smooth', block:'center'});
+  formCard.scrollIntoView({behavior:'smooth', block:'center'});
+
+  /* локальная копия заявки — страховка на случай сбоя сети */
+  try {
+    const box = JSON.parse(localStorage.getItem('dentalux_leads') || '[]');
+    if (pendingLead) box.push({...pendingLead, sent: 'yandex-forms'});
+    localStorage.setItem('dentalux_leads', JSON.stringify(box.slice(-50)));
+  } catch (err) { /* приватный режим — просто пропускаем */ }
 });
 </script>
 </body>
