@@ -1,10 +1,10 @@
-# ДентаЛюкс — сайт стоматологического кабинета
+# DentaLux — сайт стоматологического кабинета «ДентаЛюкс»
 
 Одностраничный сайт частного стоматологического кабинета в Москве: услуги и цены,
 информация о враче и кабинете, отзывы, контакты и запись на бесплатную консультацию.
 
-**Демо:** https://dmp11.github.io/site_two/  
-**Репозиторий:** https://github.com/dmp11/site_two
+**Демо:** https://dmp11.github.io/dentalux/  
+**Репозиторий:** https://github.com/dmp11/dentalux
 
 ## Возможности
 
@@ -45,7 +45,7 @@
 ## Структура проекта
 
 ```text
-site_two/
+dentalux/
 ├── index.html          # вся страница: разметка, стили и скрипты
 ├── screenshots/        # скриншоты для README
 ├── kabinet.png         # фото кабинета
@@ -61,8 +61,8 @@ site_two/
 Клонируйте репозиторий и откройте `index.html` в браузере:
 
 ```bash
-git clone https://github.com/dmp11/site_two.git
-cd site_two
+git clone https://github.com/dmp11/dentalux.git
+cd dentalux
 ```
 
 Или запустите простой локальный сервер:
