@@ -343,8 +343,7 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
   border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;
 }
 .form-frame iframe{
-  display:block;width:100%;height:780px;
-  max-height:calc(100vh - 350px);
+  display:block;width:100%;height:640px;
   min-height:300px;
   border:0;background:#fff;transition:height .25s ease;
 }
@@ -366,7 +365,7 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
   html{scroll-padding-top:72px}          /* для якорных переходов */
   #order{scroll-margin-top:170px}         /* секция с заголовком */
   .form-card{scroll-margin-top:182px}     /* карточка с формой */
-  .form-frame iframe{height:1000px;max-height:calc(100dvh - 300px);min-height:300px}
+  .form-frame iframe{height:640px;min-height:300px}
   .confirm-head h3{font-size:19px}
   .confirm-head p{font-size:12px}
   .confirm-foot{justify-content:center;text-align:center}
@@ -820,12 +819,12 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
           <p>Данные уже перенесены в защищённую форму Яндекс. Проверьте их, отметьте согласие и нажмите «Записаться».</p>
         </div>
         <div class="form-frame">
-          <iframe id="yandexFormFrame" title="Форма записи на консультацию" loading="lazy" allow="clipboard-write"></iframe>
+          <iframe id="yandexFormFrame" title="Форма записи на консультацию" allow="clipboard-write"></iframe>
         </div>
         <div class="confirm-foot">
           <button type="button" class="confirm-back" id="backToForm">← Изменить данные</button>
           <span class="confirm-phone">Не открывается? <a href="tel:+74951234567">+7 (495) 123-45-67</a></span>
-          <span class="confirm-hint">Если кнопка «Записаться» не видна — прокрутите форму внутри рамки</span>
+          <span class="confirm-hint">Если кнопка «Записаться» не видна — прокрутите страницу немного ниже</span>
         </div>
       </div>
 
@@ -1006,14 +1005,12 @@ const frame = document.getElementById('yandexFormFrame');
 const formCard = document.querySelector('.form-card');
 let pendingLead = null;
 
-/* Высота встроенной формы не должна превышать свободное место на экране */
-function fitFrameToViewport() {
+/* Высота встроенной формы равна высоте её содержимого — ничего не обрезаем */
+function applyFrameHeight() {
   const native = Number(frame.dataset.nativeHeight || 0);
-  const reserve = window.innerWidth <= 760 ? 300 : 350;
-  const max = Math.max(300, window.innerHeight - reserve);
-  frame.style.height = native ? Math.min(native, max) + 'px' : '';
+  if (native) frame.style.height = native + 'px';
 }
-window.addEventListener('resize', fitFrameToViewport, {passive:true});
+window.addEventListener('resize', applyFrameHeight, {passive:true});
 
 form.addEventListener('submit', e => {
   e.preventDefault();
@@ -1050,7 +1047,8 @@ form.addEventListener('submit', e => {
   form.style.display = 'none';
   success.classList.remove('show');
   delete frame.dataset.nativeHeight;
-  frame.style.height = '';
+  /* 640px хватает всей форме вместе с ошибками валидации; точную высоту уточнит Яндекс */
+  frame.style.height = '640px';
   frame.src = `${YANDEX_FORM_BASE}?${query.toString()}`;
   confirmPanel.classList.add('show');
   formCard.classList.add('confirm-mode');
@@ -1080,7 +1078,7 @@ window.addEventListener('message', e => {
 
   if (typeof msg['iframe-height'] === 'number') {
     frame.dataset.nativeHeight = msg['iframe-height'] + 6;
-    fitFrameToViewport();
+    applyFrameHeight();
     return;
   }
 
