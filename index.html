@@ -331,34 +331,44 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
 /* ---------- Шаг 2: подтверждение в форме Яндекс ---------- */
 .form-confirm{display:none}
 .form-confirm.show{display:block;animation:pop .4s cubic-bezier(.2,.9,.3,1.3)}
-.confirm-head{text-align:center;margin-bottom:18px}
+.confirm-head{text-align:center;margin-bottom:12px}
+.form-card.confirm-mode{scroll-margin-top:0}
 .confirm-step{
-  display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
-  color:var(--accent);background:rgba(9,132,227,.1);padding:6px 13px;border-radius:999px;margin-bottom:12px;
+  display:inline-block;font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
+  color:var(--accent);background:rgba(9,132,227,.1);padding:5px 11px;border-radius:999px;margin-bottom:7px;
 }
-.confirm-head h3{font-size:23px;margin-bottom:8px}
-.confirm-head p{color:var(--ink-soft);font-size:14.5px;line-height:1.6;max-width:480px;margin:0 auto}
+.confirm-head h3{font-size:20px;margin-bottom:5px}
+.confirm-head p{color:var(--ink-soft);font-size:13px;line-height:1.5;max-width:480px;margin:0 auto}
 .form-frame{
   border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;
 }
-.form-frame iframe{display:block;width:100%;height:780px;border:0;background:#fff;transition:height .25s ease}
+.form-frame iframe{
+  display:block;width:100%;height:780px;
+  max-height:calc(100vh - 350px);
+  min-height:300px;
+  border:0;background:#fff;transition:height .25s ease;
+}
 .confirm-foot{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;
 }
 .confirm-back{
   display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:6px 0;
-  font-family:'Inter',sans-serif;font-size:14px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:color .2s;
+  font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:color .2s;
 }
 .confirm-back:hover{color:var(--accent)}
-.confirm-phone{font-size:13px;color:var(--ink-soft)}
+.confirm-phone{font-size:12.5px;color:var(--ink-soft)}
+.confirm-hint{
+  flex-basis:100%;text-align:center;font-size:11.5px;line-height:1.4;color:var(--ink-soft);opacity:.85;
+}
 .confirm-phone a{color:var(--accent-light);font-weight:600;text-decoration:none;white-space:nowrap}
 .confirm-phone a:hover{text-decoration:underline}
 @media(max-width:760px){
   html{scroll-padding-top:72px}          /* для якорных переходов */
   #order{scroll-margin-top:170px}         /* секция с заголовком */
   .form-card{scroll-margin-top:182px}     /* карточка с формой */
-  .form-frame iframe{height:1000px}
-  .confirm-head h3{font-size:20px}
+  .form-frame iframe{height:1000px;max-height:calc(100dvh - 300px);min-height:300px}
+  .confirm-head h3{font-size:19px}
+  .confirm-head p{font-size:12px}
   .confirm-foot{justify-content:center;text-align:center}
 }
 @keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
@@ -815,6 +825,7 @@ h1,h2,h3,h4{font-family:'Montserrat',sans-serif;font-weight:700;line-height:1.2;
         <div class="confirm-foot">
           <button type="button" class="confirm-back" id="backToForm">← Изменить данные</button>
           <span class="confirm-phone">Не открывается? <a href="tel:+74951234567">+7 (495) 123-45-67</a></span>
+          <span class="confirm-hint">Если кнопка «Записаться» не видна — прокрутите форму внутри рамки</span>
         </div>
       </div>
 
@@ -907,8 +918,6 @@ const YANDEX_FORM_BASE = `https://forms.yandex.ru/u/${YANDEX_FORM_ID}/`;
 const YANDEX_FIELDS = {
   name:   'answer_short_text_71478',
   phone:  'answer_phone_71479',
-  /* в форме это поле сейчас называется «Желаемая дата визита» */
-  desiredDate: 'answer_non_profile_email_71480',
   date:   'answer_date_71484',
   reason: 'answer_long_text_71488'
 };
@@ -997,6 +1006,15 @@ const frame = document.getElementById('yandexFormFrame');
 const formCard = document.querySelector('.form-card');
 let pendingLead = null;
 
+/* Высота встроенной формы не должна превышать свободное место на экране */
+function fitFrameToViewport() {
+  const native = Number(frame.dataset.nativeHeight || 0);
+  const reserve = window.innerWidth <= 760 ? 300 : 350;
+  const max = Math.max(300, window.innerHeight - reserve);
+  frame.style.height = native ? Math.min(native, max) + 'px' : '';
+}
+window.addEventListener('resize', fitFrameToViewport, {passive:true});
+
 form.addEventListener('submit', e => {
   e.preventDefault();
 
@@ -1025,22 +1043,26 @@ form.addEventListener('submit', e => {
     iframe: '1',
     [YANDEX_FIELDS.name]:  data.name,
     [YANDEX_FIELDS.phone]: data.phone,
-    [YANDEX_FIELDS.desiredDate]: data.date,
     [YANDEX_FIELDS.date]:  data.date,
     [YANDEX_FIELDS.reason]: `Интересует услуга: ${data.service}`
   });
 
   form.style.display = 'none';
   success.classList.remove('show');
+  delete frame.dataset.nativeHeight;
   frame.style.height = '';
   frame.src = `${YANDEX_FORM_BASE}?${query.toString()}`;
   confirmPanel.classList.add('show');
+  formCard.classList.add('confirm-mode');
   formCard.scrollIntoView({behavior:'smooth', block:'start'});
 });
 
 document.getElementById('backToForm').addEventListener('click', () => {
   confirmPanel.classList.remove('show');
   frame.src = 'about:blank';
+  delete frame.dataset.nativeHeight;
+  frame.style.height = '';
+  formCard.classList.remove('confirm-mode');
   form.style.display = '';
   form.elements.name.focus({preventScroll:true});
   formCard.scrollIntoView({behavior:'smooth', block:'start'});
@@ -1057,8 +1079,8 @@ window.addEventListener('message', e => {
   if (!msg || typeof msg !== 'object') return;
 
   if (typeof msg['iframe-height'] === 'number') {
-    /*frame.style.height = Math.max(520, Math.min(msg['iframe-height'] + 6, 2600)) + 'px';*/
-	frame.style.height = (msg['iframe-height'] + 6) + 'px';
+    frame.dataset.nativeHeight = msg['iframe-height'] + 6;
+    fitFrameToViewport();
     return;
   }
 
@@ -1067,7 +1089,10 @@ window.addEventListener('message', e => {
   if (!isSuccess) return;
 
   frame.src = 'about:blank';
+  delete frame.dataset.nativeHeight;
+  frame.style.height = '';
   confirmPanel.classList.remove('show');
+  formCard.classList.remove('confirm-mode');
   success.classList.add('show');
   formCard.scrollIntoView({behavior:'smooth', block:'start'});
 
